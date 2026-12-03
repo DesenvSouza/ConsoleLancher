@@ -4,6 +4,22 @@
 shows your installed and owned games from Steam and Epic Games, opens and installs them, and offers a side menu over the running
 game, an FPS overlay and an optional console mode.
 
+![Console Launcher home screen](docs/capturas/inicio.webp)
+
+## Screenshots
+
+| | |
+|---|---|
+| ![Game page](docs/capturas/pagina-do-jogo.webp) | ![Full library](docs/capturas/biblioteca.webp) |
+| Game page: play, install, language, controller support | Full library with tabs, search, filters and sort order |
+| ![Downloads](docs/capturas/downloads.webp) | ![Settings with live preview](docs/capturas/configuracoes.webp) |
+| Download queue with speed and finish time | Settings with a live preview of each change |
+| ![Guide menu](docs/capturas/menu-do-guia.webp) | ![FPS counter](docs/capturas/contador-de-fps.webp) |
+| Guide button menu, shown over the running game | Optional FPS counter (enlarged) |
+
+More screenshots, described in Portuguese: [docs/CAPTURAS.md](docs/CAPTURAS.md). The screenshots use the demo library of the
+browser build; game names and covers belong to their owners.
+
 ## Download
 
 Installers are on the [releases page](https://github.com/DesenvSouza/ConsoleLancher/releases). They are not code signed yet: an
@@ -22,25 +38,28 @@ Steam Big Picture (e, no fim, a área de trabalho do Windows 11).
 **Stack:** Tauri 2 (Rust) + React 19 + TypeScript + Vite + Zustand.
 Interface sem mouse: toda navegação é espacial (D-pad/analógico) e o cursor fica escondido.
 
-## Estado atual (M1 pronto, M2 em validação)
+## O que ele faz
 
-- **No app desktop** a biblioteca é a **real da Steam** (instalados, progresso de download, jogo em execução, capas).
-  A lista completa da conta (inclusive não instalados) é sincronizada em **Select › Sincronizar biblioteca da Steam**.
-- **No navegador** (`npm run dev`) continua a biblioteca de mentira, para desenvolver a interface.
-- **Select** abre as Configurações e **Start** abre o menu de opções do jogo em foco.
-- **X** na Home abre a **Biblioteca completa** (todos os jogos da conta): LB/RB trocam de aba, **Y** a ordem, **X** a busca, **B** limpa a busca.
-- **Configurações › Biblioteca**: escolher quais abas existem (criar, renomear com o teclado na tela, esconder, mover, excluir),
-  os filtros de cada aba (instalação, favoritos, jogados, tempo, tamanho, **coleções da Steam**, nome), mostrar/esconder os jogos
-  ocultos na Steam, tamanho dos cards, contagem nas abas e selo "Instalar".
+Veja as telas em [docs/CAPTURAS.md](docs/CAPTURAS.md).
 
-## Marco M1 — esqueleto
-
-- Home com herói + fileiras (Continuar jogando, Favoritos, Instalados, Não instalados).
-- Tela do jogo: Jogar / Instalar / Desinstalar (com confirmação) / Favoritar.
-- Configurações: tema, cor de destaque, tamanho da interface, cantos e brilho — tudo persistido.
-- 5 temas (escuro por padrão) e variáveis CSS para customizar qualquer coisa.
-- Entrada unificada: controle (Gamepad API) e teclado geram as mesmas ações.
-- Biblioteca **de mentira** (`src/lib/mock.ts`). O scanner real da Steam é o marco M2.
+- **Biblioteca da Steam e da Epic Games**: jogos instalados e da conta, capas, tempo de jogo, progresso de download e o jogo
+  em execução. Abre, instala, atualiza e desinstala; a Epic é explicada em [docs/EPIC.md](docs/EPIC.md).
+- **Início** com o jogo em foco e fileiras configuráveis (Continuar jogando, Favoritos, Instalados...).
+- **Biblioteca completa** (**X** no Início): abas configuráveis com filtros (instalação, favoritos, jogados, tempo, tamanho,
+  **coleções da Steam**, nome), busca, ordem e selo "Instalar".
+- **Página do jogo**: idioma disponível, suporte a controle, avaliações, tempo de jogo e tamanho. **Start** abre as opções do
+  jogo em foco em qualquer tela.
+- **Downloads**: fila com velocidade, tempo restante, horário previsto e desligamento do PC ao terminar.
+- **Menu do Guia** por cima do jogo: voltar, fechar o jogo, Início, Biblioteca, volume, saída de áudio, contador de FPS,
+  área de trabalho e energia.
+- **Contador de FPS** opcional ([docs/DESEMPENHO.md](docs/DESEMPENHO.md)).
+- **Aparência**: 5 temas, cor de destaque, plano de fundo, tamanho da interface, cantos e brilho, com prévia ao vivo.
+- **Assistente de configuração** na primeira abertura, com todas as configurações.
+- **Modo console** opcional: o launcher no lugar da área de trabalho ([docs/MODO-CONSOLE.md](docs/MODO-CONSOLE.md)).
+- **Atualizações automáticas** pelas publicações deste repositório.
+- Interface em português, inglês e espanhol ([docs/TRADUCAO.md](docs/TRADUCAO.md)).
+- **Select** abre as Configurações. Controle (XInput e Gamepad API) e teclado geram as mesmas ações.
+- **No navegador** (`npm run dev`) a biblioteca é de demonstração (`src/lib/mock.ts`), para desenvolver a interface.
 
 ## Como rodar
 
