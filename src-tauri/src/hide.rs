@@ -198,8 +198,11 @@ pub fn allow(ms: u64) {
 }
 
 /// A Steam espera uma resposta do jogador (o contrato de um jogo, por exemplo) numa janela dela. Libera a Steam por
-/// alguns minutos e traz essa janela para a frente (as janelas de diálogo antes da principal). Devolve se achou alguma.
-pub fn show_steam_prompt() -> bool {
+/// alguns minutos e traz essa janela para a frente. Devolve se achou alguma.
+///
+/// `main_on_top`: o contrato é desenhado dentro da janela principal, que então fica na frente das de diálogo. Nos outros
+/// pedidos (avisos antes de abrir, opções de inicialização...) a pergunta está numa janela de diálogo, que fica na frente.
+pub fn show_steam_prompt(main_on_top: bool) -> bool {
     allow(180_000);
     // A janela da Steam abre no meio da tela em que o jogador está (a do launcher, em primeiro plano agora).
     // SAFETY: só consulta a janela em primeiro plano.
@@ -232,9 +235,9 @@ pub fn show_steam_prompt() -> bool {
     let mut found = Found { dialogs: Vec::new(), main: Vec::new() };
     // SAFETY: o ponteiro passado vale durante toda a chamada, que é síncrona.
     unsafe { EnumWindows(Some(collect), &mut found as *mut Found as LPARAM) };
-    // Os diálogos primeiro e a janela principal por último (fica na frente): a caixa de contrato da Steam é desenhada
-    // dentro da janela principal, então restaurá-la é sempre necessário.
-    let targets: Vec<HWND> = found.dialogs.iter().chain(found.main.iter()).copied().collect();
+    // A janela principal é sempre restaurada (a caixa de contrato é desenhada dentro dela). A última a vir para a frente
+    // fica por cima de todas.
+    let targets = prompt_order(&found.dialogs, &found.main, main_on_top);
     for &hwnd in &targets {
         // SAFETY: as janelas acabaram de ser enumeradas; se sumirem, as chamadas só falham.
         unsafe {
@@ -257,6 +260,17 @@ pub fn show_steam_prompt() -> bool {
         center_on_monitor_of(main, reference);
     }
     !targets.is_empty()
+}
+
+/// Ordem em que as janelas da Steam vêm para a frente (a última fica por cima). `dialogs` está na ordem de empilhamento
+/// do Windows (a de cima primeiro): com os diálogos por cima, eles voltam do de baixo para o de cima, e o empilhamento
+/// que a Steam deu a eles se mantém.
+fn prompt_order<T: Copy>(dialogs: &[T], main: &[T], main_on_top: bool) -> Vec<T> {
+    if main_on_top {
+        dialogs.iter().chain(main.iter()).copied().collect()
+    } else {
+        main.iter().chain(dialogs.iter().rev()).copied().collect()
+    }
 }
 
 /// Põe o centro da janela da Steam no centro do monitor onde está a janela `reference` (a do launcher).
@@ -758,6 +772,18 @@ fn apply_to_steam_window(hwnd: HWND, event: Option<u32>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn contrato_deixa_a_janela_principal_por_cima() {
+        // Diálogos na ordem do Windows (o de cima primeiro); a última da lista fica por cima de todas.
+        assert_eq!(prompt_order(&[1, 2], &[9], true), vec![1, 2, 9]);
+    }
+
+    #[test]
+    fn aviso_deixa_os_dialogos_por_cima_na_ordem_da_steam() {
+        assert_eq!(prompt_order(&[1, 2], &[9], false), vec![9, 2, 1]);
+        assert_eq!(prompt_order::<i32>(&[], &[9], false), vec![9]);
+    }
 
     #[test]
     fn guia_bloqueia_foco_sem_perder_retorno_pendente() {

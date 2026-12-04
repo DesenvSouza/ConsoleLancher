@@ -315,14 +315,19 @@ fn steam_launch_status(app_id: String, from: launch::LaunchMark) -> launch::Laun
 /// A Steam está esperando uma resposta (contrato do jogo, por exemplo) numa janela que o launcher esconde:
 /// libera a Steam e traz essa janela para a frente.
 #[tauri::command(async)]
-fn steam_show_prompt(app_id: String) -> Result<(), String> {
+fn steam_show_prompt(app_id: String, task: Option<String>) -> Result<(), String> {
     steam_uri("nav/games/details", &app_id)?; // só valida o número do app
-    // Restaura a janela da Steam (recortada na caixa de pedido, se houver uma) e a traz para a frente.
-    hide::show_steam_prompt();
+    // Restaura a janela da Steam e a traz para a frente: a principal no contrato (ele é desenhado nela), a de diálogo nos
+    // outros pedidos (um aviso antes de abrir ficava atrás da principal, e o jogo não abria).
+    let eula = task.as_deref().is_none_or(|task| task == "ShowEula");
+    hide::show_steam_prompt(eula);
     // A janela da Steam não obedece ao controle: enquanto ela estiver na frente, o controle vira mouse e teclado.
     pointer::set_active(true);
-    // Deixa o cursor em cima do botão "Aceitar": o jogador só precisa apertar A.
-    launch::aim_at_accept_button();
+    // No contrato, deixa o cursor em cima do botão "Aceitar": o jogador só precisa apertar A. Nos outros pedidos o cursor
+    // já fica no meio da janela que veio para a frente.
+    if eula {
+        launch::aim_at_accept_button();
+    }
     Ok(())
 }
 

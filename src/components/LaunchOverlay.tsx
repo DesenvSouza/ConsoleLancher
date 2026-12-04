@@ -91,9 +91,16 @@ function LaunchScreen({ id, startedAt }: { id: string; startedAt: number }) {
     };
   }, [id, game?.appId]);
 
+  // Mesma etapa há muito tempo (nuvem sem resposta, pergunta sem resposta...): dá para desistir, e um aviso da Steam que não
+  // passa sozinho é do jogador.
+  const stageKey = `${status?.task ?? ""}|${status?.completed ?? ""}|${game?.progress ?? ""}`;
+  const stageSince = useRef({ key: stageKey, at: startedAt });
+  if (stageSince.current.key !== stageKey) stageSince.current = { key: stageKey, at: now };
+  const stageMs = now - stageSince.current.at;
+
   const baseStep: ReturnType<typeof describeLaunch> = game?.source === "epic"
     ? { title: t("Aguardando a janela do jogo"), detail: "" }
-    : describeLaunch(status);
+    : describeLaunch(status, stageMs);
   // Jogo com atualização: a Steam a baixa antes de abrir, e o jogador precisa saber que é isso que está esperando.
   const step = game?.update && !baseStep.needsPlayer
     ? { ...baseStep, detail: [game.update === "running" && game.progress !== undefined ? t("Atualizando o jogo: {pct}%.", { pct: Math.round(game.progress * 100) }) : t("Este jogo tem uma atualização: a Steam a baixa antes de abrir, o que pode demorar."), baseStep.detail].filter(Boolean).join(" ") }
@@ -115,9 +122,12 @@ function LaunchScreen({ id, startedAt }: { id: string; startedAt: number }) {
     };
   }, [eulaId, preferred]);
 
+  // A etapa no momento do pedido (o pedido automático sai de um temporizador criado num desenho anterior).
+  const taskRef = useRef(status?.task ?? "");
+  taskRef.current = status?.task ?? "";
   const showSteam = () => {
     setManual(true);
-    if (game?.appId) void steam.showPrompt(game.appId).catch((e) => useUI.getState().showToast(te(e), "warning"));
+    if (game?.appId) void steam.showPrompt(game.appId, taskRef.current).catch((e) => useUI.getState().showToast(te(e), "warning"));
   };
 
   // A Steam pede algo que não é um contrato (ou o contrato não foi identificado): abre a Steam para o jogador responder.
@@ -176,11 +186,7 @@ function LaunchScreen({ id, startedAt }: { id: string; startedAt: number }) {
   const moved = useRef({ progress: game?.progress, at: startedAt });
   if (moved.current.progress !== game?.progress) moved.current = { progress: game?.progress, at: now };
   const updateStalled = !!game?.update && now - moved.current.at >= UPDATE_STALL_MS;
-  // Mesma etapa há muito tempo (nuvem sem resposta, pergunta sem resposta...): também dá para desistir.
-  const stageKey = `${status?.task ?? ""}|${status?.completed ?? ""}|${game?.progress ?? ""}`;
-  const stageSince = useRef({ key: stageKey, at: startedAt });
-  if (stageSince.current.key !== stageKey) stageSince.current = { key: stageKey, at: now };
-  const stageStalled = now - stageSince.current.at >= STAGE_STALL_MS;
+  const stageStalled = stageMs >= STAGE_STALL_MS;
   const canStopWaiting = elapsed >= LAUNCH_WAIT_MS && !failed
     && (stageStalled || (!step.needsPlayer && (game?.update ? updateStalled : !status?.found || status.completed)));
   const stage = failed ? "failed" : canStopWaiting ? "unconfirmed" : status?.task ?? "";
@@ -199,6 +205,7 @@ function LaunchScreen({ id, startedAt }: { id: string; startedAt: number }) {
       onStopWaiting={() => void stopWaiting(id, !!game?.update)}
       onDismiss={() => useLaunch.getState().dismiss(id, stage)}
       manual={manual}
+      eula={status?.task === "ShowEula"}
       contract={showContract ? contract : null}
       accepting={accepting}
       onAccept={() => void accept()}
@@ -217,6 +224,8 @@ interface DialogProps {
   onStopWaiting: () => void;
   onDismiss: () => void;
   manual: boolean;
+  /** A Steam pede o contrato do jogo (o cursor vai para o botão Aceitar). */
+  eula: boolean;
   /** Contrato a mostrar na tela (null = andamento normal). */
   contract: Contract | null;
   accepting: boolean;
@@ -224,7 +233,7 @@ interface DialogProps {
   onShowSteam: () => void;
 }
 
-function LaunchDialog({ id, title, step, failed, elapsed, canStopWaiting, onStopWaiting, onDismiss, manual, contract, accepting, onAccept, onShowSteam }: DialogProps) {
+function LaunchDialog({ id, title, step, failed, elapsed, canStopWaiting, onStopWaiting, onDismiss, manual, eula, contract, accepting, onAccept, onShowSteam }: DialogProps) {
   const contractReady = contract?.state === "ready";
   const firstFocus = contract ? "launch-refuse" : step.needsPlayer ? "launch-show" : "launch-close";
   useModal(firstFocus);
@@ -308,7 +317,9 @@ function LaunchDialog({ id, title, step, failed, elapsed, canStopWaiting, onStop
             {step.slow && <p className="launch-note">{t("Não feche o launcher nem desligue o PC: isso é normal e acontece só na primeira vez.")}</p>}
             {manual && step.needsPlayer && (
               <p className="launch-note">
-                {t("O controle funciona como mouse na janela da Steam: o cursor já está no botão Aceitar, então basta apertar A. O analógico esquerdo move o cursor, B cancela, Y é Enter e os direcionais são setas. Start volta ao launcher. Depois de responder, o jogo continua sozinho.")}
+                {eula
+                  ? t("O controle funciona como mouse na janela da Steam: o cursor já está no botão Aceitar, então basta apertar A. O analógico esquerdo move o cursor, B cancela, Y é Enter e os direcionais são setas. Start volta ao launcher. Depois de responder, o jogo continua sozinho.")
+                  : t("O controle funciona como mouse na janela da Steam: o analógico esquerdo move o cursor, A clica, B cancela, Y é Enter e os direcionais são setas. Start volta ao launcher. Depois de responder, o jogo continua sozinho.")}
               </p>
             )}
             <p className="launch-time">{formatElapsed(elapsed)}</p>

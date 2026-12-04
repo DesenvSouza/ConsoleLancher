@@ -180,7 +180,7 @@ export const steam = {
   /** Etapa da abertura do jogo (lida do log da Steam). */
   launchStatus: (appId: string, from: LaunchMark) => invoke<LaunchStatus>("steam_launch_status", { appId, from }),
   /** Traz para a frente a janela da Steam que espera uma resposta (contrato do jogo, por exemplo). */
-  showPrompt: (appId: string) => invoke<void>("steam_show_prompt", { appId }),
+  showPrompt: (appId: string, task: string) => invoke<void>("steam_show_prompt", { appId, task }),
   /** Texto do contrato que a Steam pede, no idioma pedido (página pública da loja). */
   eulaText: (eulaId: string, lang: string) => invoke<string>("steam_eula_text", { eulaId, lang }),
   /** O jogador aceitou o contrato no launcher: clica em "Aceitar" na Steam por um instante e a esconde de novo. */

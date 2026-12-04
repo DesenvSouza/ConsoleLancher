@@ -42,8 +42,23 @@ const STEPS: Record<string, LaunchStep> = {
 
 const WAITING_FOR_STEAM: LaunchStep = { title: "Pedindo à Steam para abrir o jogo", detail: "Aguardando a Steam responder." };
 
-/** Descrição de uma abertura em andamento a partir do que a Steam registrou (null = ainda sem resposta). */
-export function describeLaunch(status: LaunchStatus | null): LaunchStep {
+/**
+ * A Steam marca "esperando resposta" por um instante em quase toda abertura, na etapa dos avisos (ShowInterstitials), e
+ * segue sozinha. Parada ali por mais que isto, ela está mostrando um aviso de verdade numa janela que o launcher esconde.
+ */
+export const INTERSTITIAL_WAIT_MS = 5_000;
+
+const INTERSTITIAL: LaunchStep = {
+  title: "A Steam mostra um aviso antes de abrir o jogo",
+  detail: "O aviso está numa janela da Steam. Responda nela para o jogo abrir.",
+  needsPlayer: true,
+};
+
+/**
+ * Descrição de uma abertura em andamento a partir do que a Steam registrou (null = ainda sem resposta).
+ * `stageMs` é há quanto tempo a Steam está na etapa atual.
+ */
+export function describeLaunch(status: LaunchStatus | null, stageMs = 0): LaunchStep {
   if (!status || !status.found) return translated(WAITING_FOR_STEAM);
   if (status.failed) {
     return { title: t("A Steam não conseguiu abrir o jogo"), detail: t("Erro da Steam: {error}. Tente de novo ou verifique os arquivos do jogo.", { error: status.failed }) };
@@ -52,6 +67,8 @@ export function describeLaunch(status: LaunchStatus | null): LaunchStep {
   const step: LaunchStep = STEPS[task]
     ? translated(STEPS[task])
     : { title: t("Preparando o jogo"), detail: status.task ? t("Etapa da Steam: {task}.", { task: status.task }) : "" };
+  // Na etapa dos avisos, a espera só é do jogador quando dura (no instante normal de toda abertura, não há o que responder).
+  if (!status.completed && status.waitingUser && status.task === "ShowInterstitials" && stageMs >= INTERSTITIAL_WAIT_MS) return translated(INTERSTITIAL);
   // Uma etapa que a Steam marca como "esperando resposta" sem ser o contrato (opções de inicialização, chave...) também é do jogador.
   if (status.waitingUser && !step.needsPlayer && status.task !== "ShowInterstitials" && status.task !== "CreatingProcess") {
     return { title: t("A Steam espera uma resposta sua"), detail: t("Há uma janela da Steam aguardando. Abra-a para continuar."), needsPlayer: true };

@@ -6,6 +6,9 @@ import type { Entries } from "./index";
  * pode ficar aqui mesmo ou ser movido para o arquivo da área (`main`, `settings`, `flows`...).
  */
 export const pending: Entries = {
+  "A Steam mostra um aviso antes de abrir o jogo": ["Steam is showing a notice before opening the game", "Steam muestra un aviso antes de abrir el juego"],
+  "O aviso está numa janela da Steam. Responda nela para o jogo abrir.": ["The notice is in a Steam window. Answer it there so the game opens.", "El aviso está en una ventana de Steam. Respóndelo ahí para que el juego se abra."],
+  "O controle funciona como mouse na janela da Steam: o analógico esquerdo move o cursor, A clica, B cancela, Y é Enter e os direcionais são setas. Start volta ao launcher. Depois de responder, o jogo continua sozinho.": ["The controller works as a mouse in the Steam window: the left stick moves the cursor, A clicks, B cancels, Y is Enter and the D-pad is the arrow keys. Start goes back to the launcher. After you answer, the game continues by itself.", "El mando funciona como ratón en la ventana de Steam: el stick izquierdo mueve el cursor, A hace clic, B cancela, Y es Enter y la cruceta son las flechas. Start vuelve al launcher. Después de responder, el juego sigue solo."],
   "Início com o Windows e modo console": ["Start with Windows and console mode", "Inicio con Windows y modo consola"],
   "Abrir o launcher ao ligar o PC e, se quiser, usá-lo no lugar da área de trabalho": ["Open the launcher when the PC starts and, if you want, use it instead of the desktop", "Abrir el launcher al encender el PC y, si quieres, usarlo en lugar del escritorio"],
   "Configurações › Início com o Windows": ["Settings › Start with Windows", "Ajustes › Inicio con Windows"],

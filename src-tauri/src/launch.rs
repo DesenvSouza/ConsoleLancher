@@ -294,7 +294,7 @@ pub fn accept_in_steam() -> Result<(), String> {
     use windows_sys::Win32::Foundation::POINT;
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetCursorPos};
 
-    crate::hide::show_steam_prompt();
+    crate::hide::show_steam_prompt(true);
     std::thread::sleep(std::time::Duration::from_millis(900));
     let (x, y) = find_accept_button()?;
 
